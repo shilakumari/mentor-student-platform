@@ -1,54 +1,161 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
-import { useState } from "react";
-import { ArrowLeft, CalendarDays, Clock, Video, CheckCircle, } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarDays,
+  Clock,
+  Video,
+  CheckCircle,
+} from "lucide-react";
 
-const mentors = [
-  { id: "1", name: "Alex Johnson", role: "Senior Full Stack Developer", price: 500 },
-  { id: "2", name: "Sarah Williams", role: "Java Backend Developer", price: 400 },
-  { id: "3", name: "David Miller", role: "Frontend Developer", price: 450 },
-  { id: "4", name: "Emily Brown", role: "Python Developer", price: 600 },
-  { id: "5", name: "Michael Lee", role: "Cloud Engineer", price: 550 },
-  { id: "6", name: "Jessica Taylor", role: "Data Structures Mentor", price: 500 },
-];
-
-const availableDates = [
-  "2026-12-12",
-  "2026-12-13",
-  "2026-12-14",
-  "2026-12-15",
-  "2026-12-16",
-];
+const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 const availableTimes = [
-  "10:00 AM",
-  "11:00 AM",
-  "12:00 PM",
-  "02:00 PM",
-  "03:00 PM",
-  "04:00 PM",
+  "10:00",
+  "11:00",
+  "12:00",
+  "14:00",
+  "15:00",
+  "16:00",
 ];
 
-export default function BookSessionPage() {
-  const params = useParams();
-  const router = useRouter();
+type Mentor = {
+  id: number;
+  name: string;
+  email: string;
+  role: string;
+  profileImage?: string;
+};
 
-  const mentorId = params.id as string;
-  const mentor = mentors.find((item) => item.id === mentorId);
+type Props = {
+  mentorId: string;
+};
+
+export default function BookSessionClient({ mentorId }: Props) {
+  const [mentor, setMentor] = useState<Mentor | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const [selectedDate, setSelectedDate] = useState("");
   const [selectedTime, setSelectedTime] = useState("");
   const [message, setMessage] = useState("");
+
+  const [submitting, setSubmitting] = useState(false);
   const [bookingSuccess, setBookingSuccess] = useState(false);
 
-  if (!mentor) {
+  const [availableDates, setAvailableDates] = useState<string[]>([]);
+
+  useEffect(() => {
+    const dates = Array.from({ length: 5 }, (_, index) => {
+      const date = new Date();
+      date.setDate(date.getDate() + index + 1);
+      return date.toISOString().split("T")[0];
+    });
+
+    setAvailableDates(dates);
+
+    const fetchMentor = async () => {
+      try {
+        const token = localStorage.getItem("token");
+
+        if (!token) {
+          setError("Please log in to book a session.");
+          return;
+        }
+
+        const response = await fetch(
+          `${API_URL}/api/users/mentors/${mentorId}`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error("Unable to load mentor details.");
+        }
+
+        const data = await response.json();
+        setMentor(data);
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : "Something went wrong."
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchMentor();
+  }, [mentorId]);
+
+  const handleBooking = async (
+    e: React.FormEvent<HTMLFormElement>
+  ) => {
+    e.preventDefault();
+
+    if (!selectedDate || !selectedTime) {
+      setError("Please select a date and time.");
+      return;
+    }
+
+    setError("");
+    setSubmitting(true);
+
+    try {
+      const token = localStorage.getItem("token");
+
+      if (!token) {
+        throw new Error("Please log in again.");
+      }
+
+      const response = await fetch(`${API_URL}/api/bookings`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          mentorId: Number(mentorId),
+          sessionDate: selectedDate,
+          sessionTime: selectedTime,
+          message,
+        }),
+      });
+
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        throw new Error(
+          data?.message || data?.error || "Booking request failed."
+        );
+      }
+
+      setBookingSuccess(true);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Unable to submit booking."
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (loading) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-gray-50">
-        <h1 className="text-2xl font-bold text-gray-900">
-          Mentor Not Found
-        </h1>
+      <div className="flex min-h-screen items-center justify-center">
+        Loading mentor details...
+      </div>
+    );
+  }
+
+  if (error && !mentor) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center">
+        <p className="text-red-600">{error}</p>
         <Link
           href="/student/mentors"
           className="mt-5 rounded-lg bg-indigo-600 px-5 py-3 text-white"
@@ -59,21 +166,12 @@ export default function BookSessionPage() {
     );
   }
 
-  const handleBooking = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
-    if (!selectedDate || !selectedTime) {
-      alert("Please select a date and time.");
-      return;
-    }
-
-    setBookingSuccess(true);
-  };
+  if (!mentor) return null;
 
   if (bookingSuccess) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
-        <div className="w-full max-w-lg rounded-2xl border border-gray-200 bg-white p-8 text-center shadow-sm">
+        <div className="w-full max-w-lg rounded-2xl border bg-white p-8 text-center">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-green-600">
             <CheckCircle size={34} />
           </div>
@@ -83,27 +181,27 @@ export default function BookSessionPage() {
           </h1>
 
           <p className="mt-3 text-gray-600">
-            Your session request with {mentor.name} has been submitted
-            successfully.
+            Your request with {mentor.name} has been saved.
+            The booking is now pending mentor approval.
           </p>
 
           <div className="my-6 rounded-xl bg-gray-50 p-5 text-left">
             <p className="text-sm text-gray-500">Mentor</p>
-            <p className="font-semibold text-gray-900">{mentor.name}</p>
+            <p className="font-semibold">{mentor.name}</p>
 
             <p className="mt-4 text-sm text-gray-500">Date</p>
-            <p className="font-semibold text-gray-900">{selectedDate}</p>
+            <p className="font-semibold">{selectedDate}</p>
 
             <p className="mt-4 text-sm text-gray-500">Time</p>
-            <p className="font-semibold text-gray-900">{selectedTime}</p>
+            <p className="font-semibold">{selectedTime}</p>
 
-            <p className="mt-4 text-sm text-gray-500">Session Price</p>
-            <p className="font-semibold text-gray-900">₹{mentor.price}</p>
+            <p className="mt-4 text-sm text-gray-500">Status</p>
+            <p className="font-semibold text-amber-600">PENDING</p>
           </div>
 
           <Link
             href="/student/dashboard"
-            className="block rounded-lg bg-indigo-600 px-5 py-3 font-semibold text-white hover:bg-indigo-700"
+            className="block rounded-lg bg-indigo-600 px-5 py-3 font-semibold text-white"
           >
             Go to Dashboard
           </Link>
@@ -114,8 +212,8 @@ export default function BookSessionPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <header className="border-b border-gray-200 bg-white">
-        <div className="mx-auto flex max-w-5xl items-center px-6 py-5">
+      <header className="border-b bg-white">
+        <div className="mx-auto max-w-5xl px-6 py-5">
           <Link
             href={`/student/mentors/${mentorId}`}
             className="flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-indigo-600"
@@ -140,10 +238,10 @@ export default function BookSessionPage() {
           <section className="lg:col-span-2">
             <form
               onSubmit={handleBooking}
-              className="space-y-7 rounded-2xl border border-gray-200 bg-white p-7"
+              className="space-y-7 rounded-2xl border bg-white p-7"
             >
               <div>
-                <h2 className="flex items-center gap-2 text-xl font-bold text-gray-900">
+                <h2 className="flex items-center gap-2 text-xl font-bold">
                   <CalendarDays className="text-indigo-600" />
                   Select a Date
                 </h2>
@@ -154,7 +252,7 @@ export default function BookSessionPage() {
                       key={date}
                       type="button"
                       onClick={() => setSelectedDate(date)}
-                      className={`rounded-xl border p-4 text-sm font-medium transition ${
+                      className={`rounded-xl border p-4 text-sm font-medium ${
                         selectedDate === date
                           ? "border-indigo-600 bg-indigo-50 text-indigo-700"
                           : "border-gray-200 text-gray-700 hover:border-indigo-400"
@@ -173,8 +271,8 @@ export default function BookSessionPage() {
                 </div>
               </div>
 
-              <div className="border-t border-gray-100 pt-7">
-                <h2 className="flex items-center gap-2 text-xl font-bold text-gray-900">
+              <div className="border-t pt-7">
+                <h2 className="flex items-center gap-2 text-xl font-bold">
                   <Clock className="text-indigo-600" />
                   Select a Time
                 </h2>
@@ -185,22 +283,25 @@ export default function BookSessionPage() {
                       key={time}
                       type="button"
                       onClick={() => setSelectedTime(time)}
-                      className={`rounded-xl border p-4 text-sm font-medium transition ${
+                      className={`rounded-xl border p-4 text-sm font-medium ${
                         selectedTime === time
                           ? "border-indigo-600 bg-indigo-50 text-indigo-700"
                           : "border-gray-200 text-gray-700 hover:border-indigo-400"
                       }`}
                     >
-                      {time}
+                      {new Date(`2000-01-01T${time}:00`).toLocaleTimeString(
+                        "en-IN",
+                        { hour: "2-digit", minute: "2-digit" }
+                      )}
                     </button>
                   ))}
                 </div>
               </div>
 
-              <div className="border-t border-gray-100 pt-7">
+              <div className="border-t pt-7">
                 <label
                   htmlFor="message"
-                  className="block text-sm font-semibold text-gray-900"
+                  className="block text-sm font-semibold"
                 >
                   What would you like to learn? (Optional)
                 </label>
@@ -210,72 +311,66 @@ export default function BookSessionPage() {
                   rows={4}
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
-                  placeholder="Tell the mentor about your learning goals or questions..."
-                  className="mt-3 w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                  placeholder="Tell the mentor about your learning goals..."
+                  className="mt-3 w-full rounded-xl border px-4 py-3 text-sm"
                 />
               </div>
 
+              {error && (
+                <p className="text-sm text-red-600">{error}</p>
+              )}
+
               <button
                 type="submit"
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-5 py-3 font-semibold text-white hover:bg-indigo-700"
+                disabled={submitting}
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-5 py-3 font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
               >
                 <CheckCircle size={18} />
-                Confirm Booking Request
+                {submitting ? "Submitting..." : "Confirm Booking Request"}
               </button>
             </form>
           </section>
 
           <aside>
-            <div className="rounded-2xl border border-gray-200 bg-white p-6">
-              <h2 className="text-lg font-bold text-gray-900">
-                Booking Summary
-              </h2>
+            <div className="rounded-2xl border bg-white p-6">
+              <h2 className="text-lg font-bold">Booking Summary</h2>
 
               <div className="mt-5 rounded-xl bg-indigo-50 p-4">
                 <p className="text-sm text-indigo-600">Your Mentor</p>
                 <h3 className="mt-1 font-bold text-gray-900">
                   {mentor.name}
                 </h3>
-                <p className="mt-1 text-sm text-gray-600">{mentor.role}</p>
+                <p className="mt-1 text-sm text-gray-600">
+                  {mentor.email}
+                </p>
               </div>
 
               <div className="mt-5 space-y-4 text-sm">
                 <div className="flex justify-between gap-3">
                   <span className="text-gray-500">Selected Date</span>
-                  <span className="font-semibold text-gray-900">
+                  <span className="font-semibold">
                     {selectedDate || "Not selected"}
                   </span>
                 </div>
 
                 <div className="flex justify-between gap-3">
                   <span className="text-gray-500">Selected Time</span>
-                  <span className="font-semibold text-gray-900">
+                  <span className="font-semibold">
                     {selectedTime || "Not selected"}
                   </span>
                 </div>
 
                 <div className="flex justify-between gap-3">
                   <span className="text-gray-500">Session Type</span>
-                  <span className="font-semibold text-gray-900">
-                    One-on-One
-                  </span>
+                  <span className="font-semibold">One-on-One</span>
                 </div>
               </div>
 
-              <div className="my-5 border-t border-gray-100" />
+              <div className="my-5 border-t" />
 
-              <div className="flex justify-between text-base">
-                <span className="font-semibold text-gray-700">
-                  Total Price
-                </span>
-                <span className="text-xl font-bold text-indigo-600">
-                  ₹{mentor.price}
-                </span>
-              </div>
-
-              <div className="mt-5 flex items-center gap-2 text-xs text-gray-500">
+              <div className="flex items-center gap-2 text-xs text-gray-500">
                 <Video size={16} />
-                Online video mentoring session
+                Online mentoring session
               </div>
             </div>
           </aside>
@@ -284,4 +379,3 @@ export default function BookSessionPage() {
     </div>
   );
 }
-

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { LayoutDashboard, Search, CalendarDays, MessageCircle, Settings, LogOut, Clock, Video, Code2, CheckCircle, XCircle, } from "lucide-react";
+import StudentSidebar from "@/components/layout/StudentSidebar";
 
 const sessions = [
   {
@@ -49,74 +50,15 @@ export default function StudentSessionsPage() {
   );
 
   return (
-    <div className="flex min-h-screen bg-gray-50">
+    <div className="flex min-h-screen flex-col bg-gray-100 md:flex-row">
 
       {/* Sidebar */}
-      <aside className="hidden w-64 flex-col border-r border-gray-900 bg-gray-900 p-6 md:flex">
-
-        <Link href="/" className="mb-10 flex items-center gap-2">
-          <Code2 className="text-indigo-600" size={30} />
-          <span className="text-xl font-bold text-gray-900">
-            Mentor Connect
-          </span>
-        </Link>
-
-        <nav className="flex-1 space-y-2">
-
-          <Link
-            href="/student/dashboard"
-            className="flex items-center gap-3 rounded-lg px-4 py-3 text-gray-600 hover:bg-gray-100"
-          >
-            <LayoutDashboard size={20} />
-            Dashboard
-          </Link>
-
-          <Link
-            href="/student/sessions"
-            className="flex items-center gap-3 rounded-lg bg-indigo-50 px-4 py-3 font-semibold text-indigo-600"
-          >
-            <CalendarDays size={20} />
-            My Sessions
-          </Link>
-
-          <Link
-            href="/student/mentors"
-            className="flex items-center gap-3 rounded-lg px-4 py-3 text-gray-600 hover:bg-gray-100"
-          >
-            <Search size={20} />
-            Find Mentors
-          </Link>
-
-          <Link
-            href="/student/messages"
-            className="flex items-center gap-3 rounded-lg px-4 py-3 text-gray-600 hover:bg-gray-100"
-          >
-            <MessageCircle size={20} />
-            Messages
-          </Link>
-
-          <Link
-            href="/student/settings"
-            className="flex items-center gap-3 rounded-lg px-4 py-3 text-gray-600 hover:bg-gray-100"
-          >
-            <Settings size={20} />
-            Settings
-          </Link>
-
-        </nav>
-
-        <Link
-          href="/login"
-          className="flex items-center gap-3 px-4 py-3 text-red-500 hover:bg-red-50 rounded-lg"
-        >
-          <LogOut size={20} />
-          Logout
-        </Link>
-
-      </aside>
+      <div className="hidden md:flex">
+        <StudentSidebar />
+      </div>
 
       {/* Main Content */}
-      <main className="flex-1 p-6 md:p-10">
+      <main className="min-w-0 flex-1 p-4 md:p-8">
 
         {/* Header */}
         <div className="mb-8">

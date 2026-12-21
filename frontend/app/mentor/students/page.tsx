@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { LayoutDashboard, CalendarDays, Users, MessageCircle, Settings, LogOut, Search, Code2, BookOpen, Clock, UserRound, } from "lucide-react";
+import MentorSidebar from "@/components/layout/MentorSidebar";
 
 const students = [
   {
@@ -76,68 +77,9 @@ export default function MentorStudentsPage() {
     <div className="flex min-h-screen bg-gray-50">
 
       {/* Sidebar */}
-      <aside className="hidden w-64 flex-col border-r border-gray-800 bg-gray-900 p-6 md:flex">
-
-        <Link href="/" className="mb-10 flex items-center gap-2">
-          <Code2 className="text-indigo-400" size={30} />
-          <span className="text-xl font-bold text-white">
-            MentorConnect
-          </span>
-        </Link>
-
-        <nav className="flex-1 space-y-2">
-
-          <Link
-            href="/mentor/dashboard"
-            className="flex items-center gap-3 rounded-lg px-4 py-3 text-gray-300 hover:bg-gray-800 hover:text-white"
-          >
-            <LayoutDashboard size={20} />
-            Dashboard
-          </Link>
-
-          <Link
-            href="/mentor/sessions"
-            className="flex items-center gap-3 rounded-lg px-4 py-3 text-gray-300 hover:bg-gray-800 hover:text-white"
-          >
-            <CalendarDays size={20} />
-            My Sessions
-          </Link>
-
-          <Link
-            href="/mentor/students"
-            className="flex items-center gap-3 rounded-lg bg-gray-800 px-4 py-3 font-semibold text-white"
-          >
-            <Users size={20} />
-            My Students
-          </Link>
-
-          <Link
-            href="/mentor/messages"
-            className="flex items-center gap-3 rounded-lg px-4 py-3 text-gray-300 hover:bg-gray-800 hover:text-white"
-          >
-            <MessageCircle size={20} />
-            Messages
-          </Link>
-
-          <Link
-            href="/mentor/settings"
-            className="flex items-center gap-3 rounded-lg px-4 py-3 text-gray-300 hover:bg-gray-800 hover:text-white"
-          >
-            <Settings size={20} />
-            Settings
-          </Link>
-
-        </nav>
-
-        <Link
-          href="/login"
-          className="flex items-center gap-3 rounded-lg px-4 py-3 text-red-400 hover:bg-gray-800"
-        >
-          <LogOut size={20} />
-          Logout
-        </Link>
-
-      </aside>
+      <div className="hidden md:flex">
+        <MentorSidebar />
+      </div>
 
       {/* Main Content */}
       <main className="flex-1 p-6 md:p-10">

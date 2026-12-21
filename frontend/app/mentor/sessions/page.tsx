@@ -1,282 +1,335 @@
+
 "use client";
 
-import Link from "next/link";
-import { LayoutDashboard, CalendarDays, Users, MessageCircle, Settings, LogOut, Clock, Video, Code2, CheckCircle, XCircle, UserRound, } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  CalendarDays,
+  Clock,
+  Video,
+  CheckCircle,
+  XCircle,
+  UserRound,
+} from "lucide-react";
+import MentorSidebar from "@/components/layout/MentorSidebar";
 
-const sessions = [
-  {
-    id: 1,
-    student: "John Smith",
-    topic: "React and Next.js Mentoring",
-    date: "December 12, 2026",
-    time: "10:00 AM - 11:00 AM",
-    status: "Upcoming",
-    price: 500,
-    initials: "JS",
-  },
-  {
-    id: 2,
-    student: "Emma Wilson",
-    topic: "Java and Spring Boot Fundamentals",
-    date: "December 14, 2026",
-    time: "02:00 PM - 03:00 PM",
-    status: "Upcoming",
-    price: 400,
-    initials: "EW",
-  },
-  {
-    id: 3,
-    student: "Michael Brown",
-    topic: "JavaScript and TypeScript",
-    date: "December 08, 2026",
-    time: "11:00 AM - 12:00 PM",
-    status: "Completed",
-    price: 450,
-    initials: "MB",
-  },
-];
+type Booking = {
+  id: number;
+  studentId: number;
+  studentName: string;
+  mentorId: number;
+  mentorName: string;
+  sessionDate: string;
+  sessionTime: string;
+  message: string;
+  status: "PENDING" | "ACCEPTED" | "REJECTED";
+  createdAt: string;
+};
 
 export default function MentorSessionsPage() {
-  const upcomingSessions = sessions.filter(
-    (session) => session.status === "Upcoming"
+  const [sessions, setSessions] = useState<Booking[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [updatingId, setUpdatingId] = useState<number | null>(null);
+
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+
+  const fetchSessions = async () => {
+    try {
+      const token = localStorage.getItem("token");
+
+      const response = await fetch(`${apiUrl}/api/bookings/mentor`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(
+          response.status === 401
+            ? "Your session has expired. Please log in again."
+            : "Unable to load booking requests."
+        );
+      }
+
+      const data = await response.json();
+      setSessions(data);
+      setError("");
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Something went wrong."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchSessions();
+  }, []);
+
+  const updateStatus = async (
+    bookingId: number,
+    status: "ACCEPTED" | "REJECTED"
+  ) => {
+    try {
+      setUpdatingId(bookingId);
+      const token = localStorage.getItem("token");
+
+      const response = await fetch(
+        `${apiUrl}/api/bookings/${bookingId}/status`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ status }),
+        }
+      );
+
+      if (!response.ok) {
+        const message = await response.text();
+        throw new Error(message || "Unable to update booking status.");
+      }
+
+      await fetchSessions();
+    } catch (err) {
+      alert(
+        err instanceof Error ? err.message : "Something went wrong."
+      );
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const pendingSessions = sessions.filter(
+    (session) => session.status === "PENDING"
   );
 
-  const completedSessions = sessions.filter(
-    (session) => session.status === "Completed"
+  const acceptedSessions = sessions.filter(
+    (session) => session.status === "ACCEPTED"
   );
+
+  const rejectedSessions = sessions.filter(
+    (session) => session.status === "REJECTED"
+  );
+
+  const formatDate = (date: string) =>
+    new Date(`${date}T00:00:00`).toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
+
+  const formatTime = (time: string) =>
+    new Date(`2000-01-01T${time}`).toLocaleTimeString("en-IN", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    });
+
+  const statusStyle = (status: Booking["status"]) => {
+    switch (status) {
+      case "PENDING":
+        return "bg-yellow-100 text-yellow-700";
+      case "ACCEPTED":
+        return "bg-green-100 text-green-700";
+      case "REJECTED":
+        return "bg-red-100 text-red-700";
+    }
+  };
 
   return (
     <div className="flex min-h-screen bg-gray-50">
+      <div className="hidden md:flex">
+        <MentorSidebar />
+      </div>
 
-      {/* Sidebar */}
-      <aside className="hidden w-64 flex-col border-r border-gray-800 bg-gray-900 p-6 md:flex">
-
-        <Link href="/" className="mb-10 flex items-center gap-2">
-          <Code2 className="text-indigo-400" size={30} />
-          <span className="text-xl font-bold text-white">
-            MentorConnect
-          </span>
-        </Link>
-
-        <nav className="flex-1 space-y-2">
-
-          <Link
-            href="/mentor/dashboard"
-            className="flex items-center gap-3 rounded-lg px-4 py-3 text-gray-300 hover:bg-gray-800 hover:text-white"
-          >
-            <LayoutDashboard size={20} />
-            Dashboard
-          </Link>
-
-          <Link
-            href="/mentor/sessions"
-            className="flex items-center gap-3 rounded-lg bg-gray-800 px-4 py-3 font-semibold text-white"
-          >
-            <CalendarDays size={20} />
-            My Sessions
-          </Link>
-
-          <Link
-            href="/mentor/students"
-            className="flex items-center gap-3 rounded-lg px-4 py-3 text-gray-300 hover:bg-gray-800 hover:text-white"
-          >
-            <Users size={20} />
-            My Students
-          </Link>
-
-          <Link
-            href="/mentor/messages"
-            className="flex items-center gap-3 rounded-lg px-4 py-3 text-gray-300 hover:bg-gray-800 hover:text-white"
-          >
-            <MessageCircle size={20} />
-            Messages
-          </Link>
-
-          <Link
-            href="/mentor/settings"
-            className="flex items-center gap-3 rounded-lg px-4 py-3 text-gray-300 hover:bg-gray-800 hover:text-white"
-          >
-            <Settings size={20} />
-            Settings
-          </Link>
-
-        </nav>
-
-        <Link
-          href="/login"
-          className="flex items-center gap-3 rounded-lg px-4 py-3 text-red-400 hover:bg-gray-800"
-        >
-          <LogOut size={20} />
-          Logout
-        </Link>
-
-      </aside>
-
-      {/* Main Content */}
       <main className="flex-1 p-6 md:p-10">
-
-        {/* Header */}
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900">
             My Sessions
           </h1>
-
           <p className="mt-2 text-gray-500">
-            Manage your mentoring sessions and student meetings.
+            Manage your mentoring sessions and student requests.
           </p>
         </div>
 
         {/* Summary Cards */}
-        <div className="mb-8 grid gap-5 sm:grid-cols-2">
+        <div className="mb-8 grid gap-5 sm:grid-cols-3">
+          <div className="rounded-xl border bg-white p-6 shadow-sm">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-medium text-gray-500">
+                Pending Requests
+              </p>
+              <Clock className="text-yellow-600" size={24} />
+            </div>
+            <p className="mt-3 text-3xl font-bold text-gray-900">
+              {pendingSessions.length}
+            </p>
+          </div>
 
           <div className="rounded-xl border bg-white p-6 shadow-sm">
             <div className="flex items-center justify-between">
               <p className="text-sm font-medium text-gray-500">
-                Upcoming Sessions
+                Accepted Sessions
               </p>
               <CalendarDays className="text-indigo-600" size={24} />
             </div>
-
             <p className="mt-3 text-3xl font-bold text-gray-900">
-              {upcomingSessions.length}
+              {acceptedSessions.length}
             </p>
           </div>
 
           <div className="rounded-xl border bg-white p-6 shadow-sm">
             <div className="flex items-center justify-between">
               <p className="text-sm font-medium text-gray-500">
-                Completed Sessions
+                Rejected Requests
               </p>
-              <CheckCircle className="text-green-600" size={24} />
+              <XCircle className="text-red-600" size={24} />
             </div>
-
             <p className="mt-3 text-3xl font-bold text-gray-900">
-              {completedSessions.length}
+              {rejectedSessions.length}
             </p>
           </div>
-
         </div>
 
         {/* Session List */}
-        <div className="space-y-6">
-
-          {sessions.map((session) => (
-
-            <div
-              key={session.id}
-              className="rounded-xl border bg-white p-6 shadow-sm"
+        {loading ? (
+          <div className="rounded-xl border bg-white p-10 text-center text-gray-500">
+            Loading booking requests...
+          </div>
+        ) : error ? (
+          <div className="rounded-xl border bg-white p-8 text-center">
+            <p className="text-red-600">{error}</p>
+            <button
+              onClick={() => {
+                setLoading(true);
+                fetchSessions();
+              }}
+              className="mt-4 rounded-lg bg-indigo-600 px-5 py-2 text-sm font-semibold text-white"
             >
+              Try Again
+            </button>
+          </div>
+        ) : sessions.length === 0 ? (
+          <div className="rounded-xl border bg-white p-10 text-center">
+            <CalendarDays className="mx-auto text-gray-400" size={40} />
+            <h2 className="mt-4 text-lg font-semibold text-gray-900">
+              No booking requests yet
+            </h2>
+            <p className="mt-2 text-sm text-gray-500">
+              Student booking requests will appear here.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {sessions.map((session) => (
+              <div
+                key={session.id}
+                className="rounded-xl border bg-white p-6 shadow-sm"
+              >
+                <div className="flex flex-col justify-between gap-5 lg:flex-row">
+                  <div className="flex gap-4">
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-lg font-bold text-indigo-700">
+                      <UserRound size={24} />
+                    </div>
 
-              <div className="flex flex-col justify-between gap-5 lg:flex-row">
-
-                {/* Student Information */}
-                <div className="flex gap-4">
-
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-lg font-bold text-indigo-700">
-                    {session.initials}
+                    <div>
+                      <h2 className="text-lg font-bold text-gray-900">
+                        {session.studentName}
+                      </h2>
+                      <p className="mt-1 text-sm text-gray-500">
+                        Student
+                      </p>
+                      <p className="mt-2 font-medium text-gray-800">
+                        Mentoring Session
+                      </p>
+                      {session.message && (
+                        <p className="mt-2 text-sm text-gray-600">
+                          Message: {session.message}
+                        </p>
+                      )}
+                    </div>
                   </div>
 
                   <div>
-                    <h2 className="text-lg font-bold text-gray-900">
-                      {session.student}
-                    </h2>
+                    <span
+                      className={`rounded-full px-3 py-1 text-sm font-semibold ${statusStyle(
+                        session.status
+                      )}`}
+                    >
+                      {session.status}
+                    </span>
+                  </div>
+                </div>
 
-                    <p className="mt-1 text-sm text-gray-500">
-                      Student
-                    </p>
-
-                    <p className="mt-2 font-medium text-gray-800">
-                      {session.topic}
-                    </p>
+                {/* Session Details */}
+                <div className="mt-6 grid gap-4 border-t pt-5 sm:grid-cols-2">
+                  <div className="flex items-center gap-2 text-sm text-gray-600">
+                    <CalendarDays size={18} className="text-indigo-600" />
+                    {formatDate(session.sessionDate)}
                   </div>
 
-                </div>
-
-                {/* Session Status */}
-                <div>
-                  <span
-                    className={`rounded-full px-3 py-1 text-sm font-semibold ${
-                      session.status === "Upcoming"
-                        ? "bg-blue-100 text-blue-700"
-                        : "bg-green-100 text-green-700"
-                    }`}
-                  >
-                    {session.status}
-                  </span>
-                </div>
-
-              </div>
-
-              {/* Session Details */}
-              <div className="mt-6 grid gap-4 border-t pt-5 sm:grid-cols-3">
-
-                <div className="flex items-center gap-2 text-sm text-gray-600">
-                  <CalendarDays size={18} className="text-indigo-600" />
-                  {session.date}
-                </div>
-
-                <div className="flex items-center gap-2 text-sm text-gray-600">
-                  <Clock size={18} className="text-indigo-600" />
-                  {session.time}
-                </div>
-
-                <div className="flex items-center gap-2 text-sm text-gray-600">
-                  <span className="font-semibold text-gray-900">
-                    ₹{session.price}
-                  </span>
-                  / session
-                </div>
-
-              </div>
-
-              {/* Actions */}
-              <div className="mt-6 flex flex-wrap gap-3 border-t pt-5">
-
-                {session.status === "Upcoming" ? (
-                  <button
-                    type="button"
-                    disabled
-                    title="Video sessions will be implemented later"
-                    className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white opacity-60"
-                  >
-                    <Video size={16} />
-                    Start Session (Coming Soon)
-                  </button>
-                ) : (
-                  <div className="flex items-center gap-2 text-sm text-green-600">
-                    <CheckCircle size={18} />
-                    Session Completed
+                  <div className="flex items-center gap-2 text-sm text-gray-600">
+                    <Clock size={18} className="text-indigo-600" />
+                    {formatTime(session.sessionTime)}
                   </div>
-                )}
+                </div>
 
-                <button
-                  type="button"
-                  disabled
-                  title="Student details will be implemented later"
-                  className="flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold text-gray-400"
-                >
-                  <UserRound size={16} />
-                  View Student (Coming Soon)
-                </button>
+                {/* Actions */}
+                <div className="mt-6 flex flex-wrap gap-3 border-t pt-5">
+                  {session.status === "PENDING" ? (
+                    <>
+                      <button
+                        onClick={() =>
+                          updateStatus(session.id, "ACCEPTED")
+                        }
+                        disabled={updatingId === session.id}
+                        className="flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50"
+                      >
+                        <CheckCircle size={16} />
+                        {updatingId === session.id
+                          ? "Updating..."
+                          : "Accept Booking"}
+                      </button>
 
-                <button
-                  type="button"
-                  disabled
-                  title="Cancellation will be implemented later"
-                  className="flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold text-gray-400"
-                >
-                  <XCircle size={16} />
-                  Cancel Session (Coming Soon)
-                </button>
-
+                      <button
+                        onClick={() =>
+                          updateStatus(session.id, "REJECTED")
+                        }
+                        disabled={updatingId === session.id}
+                        className="flex items-center gap-2 rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
+                      >
+                        <XCircle size={16} />
+                        Reject Booking
+                      </button>
+                    </>
+                  ) : session.status === "ACCEPTED" ? (
+                    <div className="flex items-center gap-2 text-sm text-green-600">
+                      <CheckCircle size={18} />
+                      Booking Accepted
+                      <button
+                        type="button"
+                        disabled
+                        title="Video sessions will be implemented later"
+                        className="ml-3 flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white opacity-60"
+                      >
+                        <Video size={16} />
+                        Start Session (Coming Soon)
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2 text-sm text-red-600">
+                      <XCircle size={18} />
+                      Booking Rejected
+                    </div>
+                  )}
+                </div>
               </div>
-
-            </div>
-
-          ))}
-
-        </div>
-
+            ))}
+          </div>
+        )}
       </main>
     </div>
   );

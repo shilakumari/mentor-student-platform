@@ -1,10 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Code2, User, Mail, Lock, GraduationCap, Users, ArrowRight, Eye, EyeOff, } from "lucide-react";
 
 export default function RegisterPage() {
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
+
   const [role, setRole] = useState("student");
 
   const [fullName, setFullName] = useState("");
@@ -18,9 +22,9 @@ export default function RegisterPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const handleRegister = (e: React.FormEvent<HTMLFormElement>) => {
+  
+  const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-
     setError("");
     setSuccess("");
 
@@ -39,21 +43,77 @@ export default function RegisterPage() {
       return;
     }
 
-    if (password !== confirmPassword) {
+    if  (password !== confirmPassword) {
       setError("Passwords do not match.");
       return;
     }
 
-    setSuccess(
-      `Registration form validated successfully! Selected role: ${role}.`
-    );
+    setLoading(true);
 
-    console.log({
-      fullName,
-      email,
-      role,
-    });
+    try {
+      const API_URL = process.env.NEXT_PUBLIC_API_URL;
+
+      if (!API_URL) {
+        throw new Error("Backend API URL is missing.");
+      }
+
+      const response = await fetch(`${API_URL}/api/auth/register`, {
+          method: "POST",
+          headers: {"Content-Type": "application/json",},
+          body: JSON.stringify({
+            name: fullName.trim(),
+            email: email.trim().toLowerCase(),
+            password: password,
+            role: role.toUpperCase(),
+          }),
+        }
+      );
+
+      const responseText = await response.text();
+      const data = responseText ? JSON.parse(responseText) : null;
+
+      console.log("Registration status:", response.status);
+      console.log("Registration response:", data);
+
+      if (!response.ok) {
+        throw new Error(
+          data?.message ||
+          data?.detail ||
+          data?.error ||
+          "Registration failed."
+        );
+      }
+
+      if (!data?.token || !data?.id || !data?.role) {
+        throw new Error( "Registration response is missing authentication details.");
+      }
+
+      const userRole = data.role.toUpperCase();
+
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("userId", String(data.id));
+      localStorage.setItem("name", data.name);
+      localStorage.setItem("email", data.email);
+      localStorage.setItem("role", userRole);
+
+      setSuccess("Account created successfully!");
+
+      if (userRole === "STUDENT") {
+        router.replace("/student/dashboard");
+      } else if (userRole === "MENTOR") {
+        router.replace("/mentor/dashboard");
+      } else {
+        throw new Error("Unsupported account role.");
+      }
+
+    } catch (err) {
+      console.error("Registration error:", err);
+      setError(err instanceof Error ? err.message : "Registration failed. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   };
+
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-50 px-6 py-12">
@@ -242,12 +302,11 @@ export default function RegisterPage() {
           )}
 
           {/* Submit Button */}
-          <button
-            type="submit"
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 py-3 font-semibold text-white transition hover:bg-indigo-700"
+          <button type="submit" disabled={loading}
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 py-3 font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
           >
-            Create Account
-            <ArrowRight size={18} />
+            {loading ? "Creating Account..." : "Create Account"}
+            {!loading && <ArrowRight size={18} />}
           </button>
 
         </form>

@@ -1,4 +1,3 @@
-
 import Link from "next/link";
 import { ArrowRight, GraduationCap, Users, } from "lucide-react";
 

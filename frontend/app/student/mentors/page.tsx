@@ -1,163 +1,94 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Code2, LayoutDashboard, CalendarDays, Users, MessageCircle, Settings, LogOut, Search, Star, Filter, ArrowRight, GraduationCap, } from "lucide-react";
+import {
+  Search,
+  Star,
+  Filter,
+  ArrowRight,
+  GraduationCap,
+} from "lucide-react";
+import StudentSidebar from "@/components/layout/StudentSidebar";
 
-const mentors = [
-  {
-    id: 1,
-    name: "Alex Johnson",
-    role: "Senior Full Stack Developer",
-    experience: "6 Years Experience",
-    skills: ["React", "Node.js", "MongoDB"],
-    rating: 4.9,
-    sessions: 120,
-    price: "₹500 / session",
-    initials: "AJ",
-  },
-  {
-    id: 2,
-    name: "Sarah Williams",
-    role: "Java Backend Developer",
-    experience: "5 Years Experience",
-    skills: ["Java", "Spring Boot", "SQL"],
-    rating: 4.8,
-    sessions: 95,
-    price: "₹400 / session",
-    initials: "SW",
-  },
-  {
-    id: 3,
-    name: "David Miller",
-    role: "Frontend Developer",
-    experience: "4 Years Experience",
-    skills: ["React", "Next.js", "TypeScript"],
-    rating: 4.9,
-    sessions: 85,
-    price: "₹450 / session",
-    initials: "DM",
-  },
-  {
-    id: 4,
-    name: "Emily Brown",
-    role: "Python Developer",
-    experience: "7 Years Experience",
-    skills: ["Python", "Django", "Machine Learning"],
-    rating: 5.0,
-    sessions: 150,
-    price: "₹600 / session",
-    initials: "EB",
-  },
-  {
-    id: 5,
-    name: "Michael Lee",
-    role: "Cloud Engineer",
-    experience: "5 Years Experience",
-    skills: ["AWS", "Docker", "Kubernetes"],
-    rating: 4.7,
-    sessions: 75,
-    price: "₹550 / session",
-    initials: "ML",
-  },
-  {
-    id: 6,
-    name: "Jessica Taylor",
-    role: "Data Structures Mentor",
-    experience: "8 Years Experience",
-    skills: ["Java", "DSA", "Algorithms"],
-    rating: 4.9,
-    sessions: 200,
-    price: "₹500 / session",
-    initials: "JT",
-  },
-];
+interface Mentor {
+  id: number;
+  name: string;
+  email: string;
+  role: string;
+  profileImage?: string | null;
+}
 
 export default function FindMentorsPage() {
   const [search, setSearch] = useState("");
   const [selectedSkill, setSelectedSkill] = useState("All");
 
+  const [mentors, setMentors] = useState<Mentor[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  // Fetch mentors from the backend
+  useEffect(() => {
+    const fetchMentors = async () => {
+      try {
+        const token = localStorage.getItem("token");
+
+        if (!token) {
+          throw new Error("Please log in to view mentors.");
+        }
+
+        const response = await fetch(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/users/mentors`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error("Unable to load mentors.");
+        }
+
+        const data: Mentor[] = await response.json();
+        setMentors(data);
+      } catch (err) {
+        console.error("Mentor fetching error:", err);
+        setError(
+          err instanceof Error ? err.message : "Something went wrong."
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchMentors();
+  }, []);
+
+  // Search and filter mentors
   const filteredMentors = mentors.filter((mentor) => {
     const searchText = search.toLowerCase();
 
     const matchesSearch =
       mentor.name.toLowerCase().includes(searchText) ||
-      mentor.role.toLowerCase().includes(searchText) ||
-      mentor.skills.some((skill) =>
-        skill.toLowerCase().includes(searchText)
-      );
+      mentor.email.toLowerCase().includes(searchText);
 
-    const matchesSkill =
-      selectedSkill === "All" ||
-      mentor.skills.includes(selectedSkill);
+    // Skills are not yet stored in the current User API.
+    // Until a skills API is added, show all mentors for skill filters.
+    const matchesSkill = selectedSkill === "All";
 
     return matchesSearch && matchesSkill;
   });
 
   return (
-    <div className="flex min-h-screen bg-gray-50">
-
+    <div className="flex min-h-screen flex-col bg-gray-100 md:flex-row">
       {/* Sidebar */}
-      <aside className="hidden w-64 flex-col bg-gray-900 p-6 text-white md:flex">
-
-        <Link href="/" className="mb-10 flex items-center gap-2">
-          <div className="rounded-lg bg-indigo-600 p-2">
-            <Code2 size={24} />
-          </div>
-          <span className="text-lg font-bold">MentorStudent</span>
-        </Link>
-
-        <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-gray-400">
-          Main Menu
-        </p>
-
-        <nav className="space-y-2">
-          <Link
-            href="/student/dashboard"
-            className="flex items-center gap-3 rounded-lg px-4 py-3 text-sm text-gray-300 hover:bg-gray-800"
-          >
-            <LayoutDashboard size={19} />
-            Dashboard
-          </Link>
-
-          <Link
-            href="/student/mentors"
-            className="flex items-center gap-3 rounded-lg bg-indigo-600 px-4 py-3 text-sm font-medium"
-          >
-            <Users size={19} />
-            Find Mentors
-          </Link>
-
-          <div className="flex items-center gap-3 rounded-lg px-4 py-3 text-sm text-gray-300 hover:bg-gray-800">
-            <CalendarDays size={19} />
-            My Sessions
-          </div>
-
-          <div className="flex items-center gap-3 rounded-lg px-4 py-3 text-sm text-gray-300 hover:bg-gray-800">
-            <MessageCircle size={19} />
-            Messages
-          </div>
-
-          <div className="flex items-center gap-3 rounded-lg px-4 py-3 text-sm text-gray-300 hover:bg-gray-800">
-            <Settings size={19} />
-            Settings
-          </div>
-        </nav>
-
-        <div className="mt-auto border-t border-gray-700 pt-5">
-          <Link
-            href="/login"
-            className="flex items-center gap-3 rounded-lg px-4 py-3 text-sm text-gray-300 hover:bg-gray-800"
-          >
-            <LogOut size={19} />
-            Logout
-          </Link>
-        </div>
-      </aside>
+      <div className="hidden md:flex">
+        <StudentSidebar />
+      </div>
 
       {/* Main Content */}
-      <main className="min-w-0 flex-1">
-
+      <main className="min-w-0 flex-1 p-4 md:p-8">
         {/* Header */}
         <header className="border-b bg-white px-5 py-5 md:px-8">
           <h1 className="text-xl font-bold text-gray-900">
@@ -169,7 +100,6 @@ export default function FindMentorsPage() {
         </header>
 
         <div className="space-y-8 p-5 md:p-8">
-
           {/* Page Introduction */}
           <section>
             <h2 className="text-2xl font-bold text-gray-900">
@@ -183,14 +113,14 @@ export default function FindMentorsPage() {
           {/* Search and Filter */}
           <section className="rounded-xl border bg-white p-5 shadow-sm">
             <div className="grid gap-4 md:grid-cols-3">
-
               <div className="relative md:col-span-2">
                 <Search className="absolute left-3 top-3 h-5 w-5 text-gray-400" />
 
-                <input type="text"
+                <input
+                  type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search by mentor name, role or skill..."
+                  placeholder="Search by mentor name or email..."
                   className="w-full rounded-lg border border-gray-300 py-3 pl-11 pr-4 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
                 />
               </div>
@@ -213,94 +143,110 @@ export default function FindMentorsPage() {
                   <option value="DSA">DSA</option>
                 </select>
               </div>
-
             </div>
           </section>
 
           {/* Results */}
           <section>
-
             <div className="mb-5 flex items-center justify-between">
               <h3 className="text-lg font-bold text-gray-900">
                 Available Mentors
               </h3>
 
               <span className="text-sm text-gray-500">
-                {filteredMentors.length} mentors found
+                {loading ? "Loading..." : `${filteredMentors.length} mentors found`}
               </span>
             </div>
 
-            {filteredMentors.length === 0 ? (
+            {loading ? (
+              <div className="rounded-xl border bg-white p-10 text-center text-gray-500">
+                Loading mentors...
+              </div>
+            ) : error ? (
               <div className="rounded-xl border bg-white p-10 text-center">
-                <GraduationCap className="mx-auto mb-3 text-gray-400" size={40} />
+                <p className="font-semibold text-red-600">{error}</p>
+              </div>
+            ) : filteredMentors.length === 0 ? (
+              <div className="rounded-xl border bg-white p-10 text-center">
+                <GraduationCap
+                  className="mx-auto mb-3 text-gray-400"
+                  size={40}
+                />
                 <h3 className="font-semibold text-gray-900">
                   No mentors found
                 </h3>
                 <p className="mt-2 text-sm text-gray-500">
-                  Try another name or skill.
+                  {mentors.length === 0
+                    ? "No mentors have registered yet."
+                    : "Try another name or select All Skills."}
                 </p>
               </div>
             ) : (
-              <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
                 {filteredMentors.map((mentor) => (
                   <div
                     key={mentor.id}
                     className="rounded-xl border bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
                   >
-
                     {/* Mentor Information */}
                     <div className="flex items-center gap-4">
-                      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-indigo-100 text-lg font-bold text-indigo-700">
-                        {mentor.initials}
+                      <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-full bg-indigo-100 text-lg font-bold text-indigo-700">
+                        {mentor.profileImage ? (
+                          <img
+                            src={mentor.profileImage}
+                            alt={mentor.name}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          mentor.name
+                            .split(" ")
+                            .map((part) => part[0])
+                            .join("")
+                            .slice(0, 2)
+                            .toUpperCase()
+                        )}
                       </div>
 
-                      <div>
+                      <div className="min-w-0">
                         <h4 className="font-bold text-gray-900">
                           {mentor.name}
                         </h4>
 
                         <p className="text-xs text-gray-500">
-                          {mentor.role}
+                          {mentor.email}
                         </p>
                       </div>
                     </div>
 
-                    {/* Experience */}
+                    {/* Role */}
                     <p className="mt-5 text-sm text-gray-600">
-                      {mentor.experience}
+                      {mentor.role}
                     </p>
 
-                    {/* Skills */}
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      {mentor.skills.map((skill) => (
-                        <span
-                          key={skill}
-                          className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700"
-                        >
-                          {skill}
-                        </span>
-                      ))}
+                    {/* Skills not yet available from backend */}
+                    <div className="mt-4">
+                      <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700">
+                        Mentor
+                      </span>
                     </div>
 
                     {/* Rating and Sessions */}
                     <div className="mt-5 flex items-center justify-between border-t pt-4">
                       <div className="flex items-center gap-1 text-sm font-semibold text-gray-800">
-                        <Star size={16} className="fill-yellow-400 text-yellow-400" />
-                        {mentor.rating}
+                        <Star
+                          size={16}
+                          className="fill-yellow-400 text-yellow-400"
+                        />
+                        <span className="text-gray-500">Not rated yet</span>
                       </div>
 
                       <span className="text-xs text-gray-500">
-                        {mentor.sessions} sessions
+                        New mentor
                       </span>
                     </div>
 
-                    {/* Price */}
-                    <div className="mt-4 flex items-center justify-between">
-                      <span className="font-bold text-gray-900">
-                        {mentor.price}
-                      </span>
-
+                    {/* Profile Link */}
+                    <div className="mt-4 flex justify-end">
                       <Link
                         href={`/student/mentors/${mentor.id}`}
                         className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
@@ -309,15 +255,11 @@ export default function FindMentorsPage() {
                         <ArrowRight size={16} />
                       </Link>
                     </div>
-
                   </div>
                 ))}
-
               </div>
             )}
-
           </section>
-
         </div>
       </main>
     </div>
