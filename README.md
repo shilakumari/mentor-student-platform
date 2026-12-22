@@ -279,8 +279,41 @@ The following features can be added in future versions:
 - Advanced mentor search and filtering.
 - Session cancellation and rescheduling.
 
+
+## Before deployement
+
+	for frontend - npm.cmd run build
+	for backend - .\mvnw.cmd clean package
+	If both run successfully, then ready to deploye.
+
+## Deployement
+
+- Backend on Render(mentor-student-platform/backend)
+	Create a Dockerfile.
+	Go to Render and Sign in.
+	  Dashboard -> Click New -> Connect to GitHub -> Select repository
+	  Configure 'Environment Variables' on Render, choose .env file from local to configuration.
+	  Then Deploye.
+	https://mentor-student-platform-prai.onrender.com
+- Frontend on Vercel(mentor-student-platform/frontend)
+	Create Vercel account, click Sign Up.
+	Select Continue with GitHub.
+	'Create New' project.
+	Give Vercel permission to access your repository.
+	Choose -> Only select repositories -> select and deploy.
+	Before deploye -> set 'Environment Variable' 
+		NEXT_PUBLIC_API_BASE_URL : https://mentor-student-platform-prai.onrender.com
+	https://mentor-student-platform-sooty.vercel.app/	
+
+
 ## Author
 
-**MentorStudentPlatform**
+Shila Kumari
 
-A full-stack mentoring platform developed using Next.js, Spring Boot, and PostgreSQL.
+Full-Stack Developer | Creator of mentor-student-platform
+
+Developed a full-stack mentoring platform using Next.js, Spring Boot, and PostgreSQL.
+Designed to connect mentors and students through an interactive learning and mentorship experience.
+Tech Stack: Next.js, TypeScript, Java, Spring Boot, PostgreSQL
+
+**GitHub:** https://github.com/shilakumari/mentor-student-platform
