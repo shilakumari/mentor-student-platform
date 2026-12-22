@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -9,12 +8,14 @@ import {
   XCircle,
   Hourglass,
 } from "lucide-react";
+
 import StudentSidebar from "@/components/layout/StudentSidebar";
 
 type Booking = {
   id: number;
   studentId: number;
   mentorId: number;
+  mentorName?: string | null;
   sessionDate: string;
   sessionTime: string;
   message: string;
@@ -143,7 +144,7 @@ export default function StudentBookingsPage() {
                         Mentoring Session
                       </h2>
                       <p className="mt-1 text-sm text-gray-500">
-                        Booking #{booking.id} · Mentor: {booking.mentorName}
+                        Booking #{booking.id} · Mentor: {booking.mentorName || `Mentor #${booking.mentorId}`}
                       </p>
                     </div>
 
